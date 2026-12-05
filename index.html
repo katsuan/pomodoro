@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja" data-ls-dark="auto">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ぽもくる｜ポモドーロタイマー</title>
+    <meta name="description" content="ぽもくる（PomoQ）。集中と休憩をくるくるくり返すポモドーロタイマー。">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="ぽもくる｜ポモドーロタイマー">
+    <meta property="og:description" content="集中と休憩をくるくるくり返すポモドーロタイマー。">
+    <meta property="og:url" content="https://katsuan.github.io/pomodoro/">
+    <meta property="og:site_name" content="ぽもくる（PomoQ）">
+    <meta property="og:image" content="https://katsuan.github.io/pomodoro/ogp.png?v=20261019">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ぽもくる（PomoQ）：集中と休憩をくるくるくり返すポモドーロタイマー">
+    <meta name="twitter:card" content="summary_large_image">
+    <!-- アイコン・ロゴ・OGP は tools/icon.py で作る -->
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="icon" href="icon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <!-- Q キット（おくるんの共通部品）。設定のカードの中だけで使う。色と字は style.css の :root で -->
+    <link rel="stylesheet" href="https://katsuan.github.io/oqrn/shared/ui.css?v=20261117232934">
+    <script src="https://katsuan.github.io/oqrn/shared/ui.js?v=20261117232934" defer></script>
+    <link rel="stylesheet" href="style.css?v=202612052241">
+    <link rel="manifest" href="manifest.webmanifest">
+</head>
+
+<body id="body">
+    <div id="content" class="timer">
+        <svg id="outside" class="timer-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <g class="timer-group">
+                <circle cx="50" cy="50" r="47" class="timer-circle-background" />
+                <circle cx="50" cy="50" r="40" class="timer-circle-accent" />
+                <circle cx="50" cy="50" r="40" class="timer-circle-base" id="timer-circle-base"
+                    stroke-dasharray="252" />
+                <circle cx="50" cy="50" r="40" class="timer-circle-inner" id="timer-circle-inner"
+                    stroke-dasharray="283" />
+            </g>
+        </svg>
+        <div id="timer" class="timer-label">
+            <div>
+                <div id="time-label">Time</div>
+                <div id="state"></div>
+                <div id="timer-label">00:00</div>
+                <div id="status">FocusTime</div>
+                <div id="counter">pomodoro #00</div>
+                <div id="volume">
+                    <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0">
+                    <p>Volume</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 設定（画面右下の歯車から開く）。変えるとすぐ反映され、URL にも書き戻される -->
+    <button id="settings-button" class="settings-button" type="button" aria-label="タイマーの設定"><span class="ls-icon" data-icon="settings" aria-hidden="true"></span></button>
+    <!-- 音量が 0 より大きいのに、まだ画面を触っていない（ブラウザの決まりで音を出せない）ときだけ出す -->
+    <button id="sound-unlock" class="sound-unlock" type="button" hidden><span class="ls-icon" data-icon="bell" aria-hidden="true"></span>タップで音を有効に</button>
+    <div id="settings" class="settings" hidden>
+        <form id="settings-form" class="settings-card" aria-label="タイマーの設定">
+            <!-- 名前は設定の中だけに出す（タイマーの画面はすっきりさせておく） -->
+            <div class="ls-brand">
+                <span class="ls-brand-name"><img class="ls-brand-icon" src="icon.svg" alt="" width="24" height="24">ぽもくる</span>
+                <img class="ls-brand-logo" src="logo.svg" alt="PomoQ" width="62" height="24">
+            </div>
+            <p class="ls-brand-copy">集中、休憩、くるくる回そう</p>
+
+            <div class="ls-chips" role="group" aria-label="よく使う組み合わせ">
+                <button class="ls-chip" type="button" data-preset="25/5">25分 / 5分</button>
+                <button class="ls-chip" type="button" data-preset="50/10">50分 / 10分</button>
+                <button class="ls-chip" type="button" data-preset="45/15">45分 / 15分</button>
+            </div>
+
+            <label class="settings-row">
+                <span>作業</span>
+                <span class="settings-stepper">
+                    <button type="button" data-step-for="work" data-step="-5" aria-label="作業を5分減らす">−</button>
+                    <input name="work" type="number" inputmode="numeric" min="1" max="180" step="1">
+                    <button type="button" data-step-for="work" data-step="5" aria-label="作業を5分増やす">＋</button>
+                </span>
+                <span class="settings-unit">分</span>
+            </label>
+            <label class="settings-row">
+                <span>休憩</span>
+                <span class="settings-stepper">
+                    <button type="button" data-step-for="break" data-step="-1" aria-label="休憩を1分減らす">−</button>
+                    <input name="break" type="number" inputmode="numeric" min="1" max="120" step="1">
+                    <button type="button" data-step-for="break" data-step="1" aria-label="休憩を1分増やす">＋</button>
+                </span>
+                <span class="settings-unit">分</span>
+            </label>
+            <label class="settings-row">
+                <span>開始時刻</span>
+                <input name="start" type="time" class="settings-time">
+                <span class="settings-unit"></span>
+            </label>
+            <p id="settings-cycle" class="ls-hint settings-note"></p>
+
+            <fieldset class="settings-toggles settings-sound">
+                <legend>区切りの音</legend>
+                <label><input name="sound" type="radio" value="chime"> チャイム</label>
+                <label><input name="sound" type="radio" value="simple"> シンプル（ピッ・ポーン）</label>
+                <label class="settings-volume">音量 <input name="volume" type="range" min="0" max="1" step="0.1" aria-label="音量"></label>
+                <button id="settings-test" type="button" class="ls-button settings-secondary"><span class="ls-icon" data-icon="play" aria-hidden="true"></span>試しに鳴らす</button>
+            </fieldset>
+
+            <fieldset class="settings-toggles">
+                <legend>表示</legend>
+                <label><input name="displayCounter" type="checkbox"> 回数</label>
+                <label><input name="displayVolume" type="checkbox"> 音量バー</label>
+            </fieldset>
+
+            <div class="settings-actions">
+                <button id="settings-copy" type="button" class="ls-button"><span class="ls-icon" data-icon="link" aria-hidden="true"></span>リンクをコピー</button>
+                <button id="settings-reset" type="button" class="ls-button"><span class="ls-icon" data-icon="undo" aria-hidden="true"></span>初期値に戻す</button>
+                <button id="settings-close" type="button" class="ls-button is-primary settings-primary">閉じる</button>
+            </div>
+            <!-- 「📤 ぽもくるを紹介する」：おくるんで紹介カードを送る窓口（oqrn/shared/tool-share.js。中身は oqrn/data/hub-links.json） -->
+            <div data-tool-share></div>
+        </form>
+    </div>
+
+    <script src="js/store.js?v=202612052241"></script>
+    <script src="js/phase.js?v=202612052241"></script>
+    <script src="js/sound.js?v=202612052241"></script>
+    <script src="app.js?v=202612052241"></script>
+    <script src="https://katsuan.github.io/oqrn/shared/tool-share.js?v=20261117232934" data-tool="pomoq" defer></script>
+<!-- 電波がなくても開けるように（sw.js） -->
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});</script>
+</body>
+</html>
